@@ -9,21 +9,29 @@ candidate="$RUNNER_TEMP/distribution"
 repo="repos/$GITHUB_REPOSITORY"
 
 check_candidate() (
-  expected_source=$(git rev-parse "$SOURCE_COMMIT" "refs/tags/$RELEASE_TAG")
+  packaging=$(sed -n '3p' "$candidate/source")
+  [[ $packaging =~ ^[a-f0-9]{40}$ && $packaging == "${1:-$packaging}" ]] ||
+    fail "Candidate packaging commit differs from the original run."
+  Scripts/verify-release-source.sh "$packaging"
+  expected_source=$(git rev-parse "$SOURCE_COMMIT" "refs/tags/$RELEASE_TAG" "$packaging")
   cd "$candidate"
-  [[ "$(cat source)" == "$expected_source" ]] || fail "Candidate tag or source commit differs."
+  [[ "$(cat source)" == "$expected_source" ]] || fail "Candidate source, tag, or packaging commit differs."
   [[ $(shasum -a 256 "$zip") == "$(cat "$checksum")" ]] || fail "Candidate checksum does not match."
 )
 
 restore_candidate() {
   [[ ${CANDIDATE_RUN_ID:-} =~ ^[0-9]+$ ]] || fail "Specify the run ID holding the signed candidate."
-  gh api "$repo/actions/runs/$CANDIDATE_RUN_ID" | jq -e --arg commit "$SOURCE_COMMIT" '
-    .event == "workflow_dispatch" and .head_branch == "master" and .head_sha == $commit
-    and .path == ".github/workflows/release-gate.yml"
-  ' >/dev/null || fail "Candidate run does not match the approved master workflow and source."
+  packaging=$(gh api "$repo/actions/runs/$CANDIDATE_RUN_ID" | jq -er --arg repo "$GITHUB_REPOSITORY" '
+    select(
+      .event == "workflow_dispatch" and .head_branch == "master"
+      and .repository.full_name == $repo and .head_repository.full_name == $repo
+      and .path == ".github/workflows/release-gate.yml"
+    ) | .head_sha
+  ') || fail "Candidate run does not match the approved master release workflow."
+  Scripts/verify-release-source.sh "$packaging"
   gh run download "$CANDIDATE_RUN_ID" --repo "$GITHUB_REPOSITORY" \
     --name "agents-app-$RELEASE_TAG-signed" --dir "$candidate"
-  check_candidate
+  check_candidate "$packaging"
 }
 
 assert_asset_names() {
