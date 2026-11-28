@@ -22,12 +22,14 @@ For a published release, dispatch `verify-public` on `master` with the original 
 
 ## Update distribution and discovery
 
-1. After verifying the public release, update the
-   [Homebrew cask](https://github.com/agents-tools/homebrew-tap/blob/master/Casks/agents-app.rb)
-   to the published version, ZIP, and SHA-256. Validate the cask with a clean
-   install before publishing the tap change. Confirm that
-   `brew install --cask agents-tools/tap/agents-app` installs the expected version
-   from the published tap and that the app opens.
+1. Once the stable release is public, check the
+   [tap updater](https://github.com/agents-tools/homebrew-tap/actions/workflows/update-releases.yml).
+   Its hourly or manual run verifies the universal ZIP and checksum and proposes
+   the version and digest in the [cask](https://github.com/agents-tools/homebrew-tap/blob/master/Casks/agents-app.rb).
+   Follow the update PR through its macOS installation check. The updater merges
+   the verified revision on a subsequent run after the required checks pass.
+   Confirm that `brew install --cask agents-tools/tap/agents-app` installs
+   the published version and the app opens.
 2. Check the App entry in the
    [organization catalog](https://github.com/agents-tools/.github/blob/master/profile/catalog.json)
    and the rendered [public profile](https://github.com/agents-tools).
