@@ -20,8 +20,11 @@ executable=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$plist")
   fail "Unexpected archived bundle identifier."
 [[ v$version == "$RELEASE_TAG" ]] || fail "Archive version differs from the approved tag."
 binary="$app/Contents/MacOS/$executable"
-xcrun lipo -verify_arch arm64 x86_64 "$binary"
-[[ $(xcrun lipo -archs "$binary" | wc -w | tr -d ' ') == 2 ]] || fail "Expected exactly two architectures."
+architectures=$(xcrun lipo -archs "$binary")
+case $architectures in
+  'arm64 x86_64'|'x86_64 arm64') ;;
+  *) fail "Expected exactly arm64 and x86_64, found: $architectures." ;;
+esac
 
 umask 077
 work=$(mktemp -d "$RUNNER_TEMP/agents-release.XXXXXX")

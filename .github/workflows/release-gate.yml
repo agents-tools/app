@@ -49,15 +49,17 @@ jobs:
           persist-credentials: false
       - name: Verify approved tag and commit
         run: Scripts/verify-release-source.sh
-      - name: Require successful check at the approved master commit
+      - name: Require successful checks at the tagged source and master dispatch
         if: inputs.operation == 'publish'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/check.yml/runs?branch=master&event=push&status=success&head_sha=$SOURCE_COMMIT" \
-            | jq -e --arg commit "$SOURCE_COMMIT" 'any(.workflow_runs[]; .head_sha == $commit and .conclusion == "success")'
+          for commit in "$SOURCE_COMMIT" "$GITHUB_SHA"; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/check.yml/runs?branch=master&event=push&status=success&head_sha=$commit" \
+              | jq -e --arg commit "$commit" 'any(.workflow_runs[]; .head_sha == $commit and .head_branch == "master" and .event == "push" and .conclusion == "success")'
+          done
 
   release:
     name: Build and publish notarized release
@@ -79,14 +81,17 @@ jobs:
           persist-credentials: false
       - name: Verify source again before building
         run: Scripts/verify-release-source.sh
-      - name: Archive universal application
+      - name: Archive universal application from tagged source
         if: inputs.candidate_run_id == ''
         shell: bash
         run: |
           set -euo pipefail
+          source_checkout="$RUNNER_TEMP/release-source"
+          git worktree add --detach "$source_checkout" "$SOURCE_COMMIT"
+          trap 'git worktree remove "$source_checkout"' EXIT
           xcodebuild -version
           xcodebuild archive \
-            -project Agents.xcodeproj -scheme AgentsApp -configuration Release \
+            -project "$source_checkout/Agents.xcodeproj" -scheme AgentsApp -configuration Release \
             -destination 'generic/platform=macOS' \
             -archivePath "$RUNNER_TEMP/Agents App.xcarchive" \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
@@ -103,11 +108,11 @@ jobs:
           API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
           API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
         run: Scripts/package-release.sh "$RUNNER_TEMP/Agents App.xcarchive" "$RUNNER_TEMP/distribution"
-      - name: Record candidate source and tag object
+      - name: Record candidate source, tag object, and packaging commit
         if: inputs.candidate_run_id == ''
         run: |
           Scripts/verify-release-source.sh
-          git rev-parse "$SOURCE_COMMIT" "refs/tags/$RELEASE_TAG" >"$RUNNER_TEMP/distribution/source"
+          git rev-parse "$SOURCE_COMMIT" "refs/tags/$RELEASE_TAG" "$GITHUB_SHA" >"$RUNNER_TEMP/distribution/source"
       - name: Preserve the signed ZIP and checksum
         if: inputs.candidate_run_id == ''
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
