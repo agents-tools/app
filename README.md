@@ -1,19 +1,82 @@
-# Agents App
+<p align="center">
+  <a href="https://github.com/agents-tools/app">
+    <img src="https://raw.githubusercontent.com/agents-tools/.github/fc8a2fc1b9d5dcea39788d0c70cd35dded2673ea/profile/assets/icon.png" width="160" alt="agents organization mark">
+  </a>
+</p>
 
-A native macOS app for managing Agents configuration. Requires macOS 15 or later.
+<h1 align="center">Agents App</h1>
 
-Select user configuration or add a project directory, then browse declarations, managed components, sources, resources, deployment status, instruction mappings and diagnostics. The inspector shows authored values and conditions. Adding or removing a project changes only the app’s directory preferences. An unavailable registered project stays listed with its diagnostic.
+<p align="center">
+  Manage agent skills, instructions, and configuration in a native macOS app.
+</p>
 
-Configuration editing happens in the app. Typed forms create or edit declarations, including component fields, sources, groups and instructions. Review Core’s proposed changes, then explicitly apply them. Core prepares again and rejects changed inputs before publication. Changes also offers full update, precise component update/removal and locked restore. Add from Source inspects explicit coordinates, shows Core-issued selection units and their effects, and reviews only the chosen addition. Plugin registration and component expansion are explicit strategies. Review Declared Sources separately reviews the complete authored selection. Both carry captured source evidence into the existing review/apply flow. Errors remain visible with the original scope and operation outcome.
+<p align="center">
+  <a href="https://github.com/agents-tools/app/actions/workflows/check.yml"><img src="https://github.com/agents-tools/app/actions/workflows/check.yml/badge.svg?branch=master" alt="Check"></a> ·
+  <a href="https://github.com/agents-tools/app/releases/latest">Latest release</a>
+</p>
 
-Explicit actions create a local skill or project instructions from a Core-owned file/template preview, with confirmation, no overwrite and typed completion/recovery outcomes. Named prompts display Core-rendered text for preview and copy. Instruction mappings can be read and copied across selected projects. Sources offers subscription add/remove review and captured import inspection followed by the same configuration review/apply flow. Imports preserve Core's metadata, integrity and independent-authoring constraints. Adapter-issued producer choices show all affected component families and fixed contributions. Supported input handles accept source coordinates, independent content paths and symbolic environment/secret references. Resolving returns a new captured inspection; unresolved conversions and preserved-resource rewrite requirements remain visible. Subscription checks display recorded/current baselines and file differences. Mark Displayed Content as Read explicitly acknowledges the reviewed content; Core rejects changed evidence before publication. Managed MCP components offer an explicit connection-test action with one-time inputs and cancellation. Connection review shows Core’s safe executable, ordered arguments and working directory or redacted endpoint before the explicit test. Settings offers passive client detection, observed versions, PATH coverage, configuration locations and schema evidence, with explicit re-detection.
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#development">Development</a>
+</p>
 
-Native file events monitor Core's durable read footprints, including previously absent inputs. External edits retain dirty drafts and invalidate previews. The stream excludes this process's own filesystem changes; owned writes explicitly refresh after their actual outer terminal. Retained edits can be reviewed again only against the identical Core document digest; a changed declaration requires a new draft.
+## Install
 
-Backups creates one portable package per selected client for Codex, Claude Code and Gemini CLI. The packages include local sessions and user configuration. Select any registered projects whose configuration you want to include and choose an output folder. To restore a package, open it from Backups, choose local destinations for its projects if needed, and review which files will be added, replaced or left unchanged before confirming.
+Agents App requires macOS 15 or later and supports Apple silicon and Intel Macs.
 
-Runtime inputs requested by a preview are supplied once for that apply and are not stored in preferences. Optional on-device assistance on macOS 26 or later explains a selected managed skill, translates its description, summarizes an update or explains configuration changes. Actions appear only when enabled and the system model is available. Review the minimal input before generating auxiliary text; generated text never changes configuration. There is no cloud fallback.
+```sh
+brew install --cask agents-tools/tap/agents-app
+```
 
-Open `Agents.xcodeproj` in Xcode 27 and use the `AgentsApp` scheme. The project has app, unit-test and UI-test targets, uses Swift 6 and pins [Agents Core](https://github.com/agents-tools/core) to a full commit revision. Package resolution requires that revision to be available. Local Debug builds use ad hoc signing. See the [release procedure](Documentation/Release.md) for signed and notarized GitHub Releases.
+You can also download the notarized universal ZIP from the
+[latest GitHub release](https://github.com/agents-tools/app/releases/latest).
+Unzip it, move `Agents App.app` to Applications, and open it. The release also
+provides a SHA-256 checksum for the ZIP.
 
-See [application behavior](Documentation/Application.md) for data ownership, action boundaries and operation lifetime.
+## Quick start
+
+1. Open **Agents App** and select **User Configuration** in the scope picker to
+   work with user-level configuration. If you see **Import User Configuration**,
+   choose **Review Import…** to preview the sources, skills, and instructions
+   available from an existing `agents.json`.
+2. For a project, open **Scope Actions**, choose **Add Project…**, and select
+   the project directory. Pick that project in the scope picker to inspect and
+   manage its configuration. The project list is stored in app preferences.
+3. Open **Skills** to browse the selected scope. Choose **Add from Source…** to
+   inspect a source and select the content you want. Review the proposed
+   changes, then apply them. Open **Instructions & Rules** to
+   inspect instruction mappings and preview or copy named prompts.
+
+## Features
+
+- Browse skills and configuration by client, inspect installed components, and
+  check deployment status and diagnostics.
+- Edit declarations in forms, review updates and removals, or restore content
+  from the lockfile. Create a local skill or project instructions from a preview.
+- Subscribe to sources, inspect file differences, and mark reviewed content as
+  read. Import supported configuration through a review step.
+- Inspect MCP server settings and choose **Test Connection…** to test a server.
+  From **Overview**, choose **Detect Clients…** to inspect installed clients,
+  observed versions, PATH coverage, and configuration locations.
+- Back up and restore local sessions and configuration for Codex, Claude Code,
+  and Gemini CLI, with optional project configuration.
+- Use optional on-device assistance on macOS 26 or later to explain selected
+  skills and configuration changes, translate skill descriptions, or summarize
+  updates when the system model is available.
+
+## Development
+
+Open `Agents.xcodeproj` in Xcode 27 and select the `AgentsApp` scheme. The
+project uses Swift 6, includes app, unit-test, and UI-test targets, and pins
+[Agents Core](https://github.com/agents-tools/core) to a full commit. That
+revision must be available for package resolution. Local Debug builds use ad
+hoc signing.
+
+- [Application behavior](Documentation/Application.md) covers data ownership,
+  action boundaries, and operation lifetime.
+- [Release procedure](Documentation/Release.md) covers signing, notarization,
+  publication, and distribution verification.
+- [Agents CLI](https://github.com/agents-tools/cli) documents the command-line
+  interface.

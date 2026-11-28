@@ -19,3 +19,30 @@ GitHub Releases distributes a universal ZIP for Apple silicon and Intel Macs run
 Record the signing run ID with the release. To complete an interrupted publication after the candidate was preserved, dispatch `publish` with that run ID as `candidate_run_id` from a master commit that meets the same release-file and check requirements. Existing assets must match the preserved candidate.
 
 For a published release, dispatch `verify-public` on `master` with the original signing run ID, tag, and full tagged source SHA. The read-only job verifies the original run and packaging commit against the preserved candidate, even after new product commits land on `master`. Verification requires the signing run’s artifact to still be available.
+
+## Update distribution and discovery
+
+1. After verifying the public release, update the
+   [Homebrew cask](https://github.com/agents-tools/homebrew-tap/blob/master/Casks/agents-app.rb)
+   to the published version, ZIP, and SHA-256. Validate the cask with a clean
+   install before publishing the tap change. Confirm that
+   `brew install --cask agents-tools/tap/agents-app` installs the expected version
+   from the published tap and that the app opens.
+2. Check the App entry in the
+   [organization catalog](https://github.com/agents-tools/.github/blob/master/profile/catalog.json)
+   and the rendered [public profile](https://github.com/agents-tools).
+   Update the catalog when product details or the installation route change.
+   When the catalog changes, regenerate the
+   [member dashboard](https://github.com/agents-tools/.github-private/blob/master/profile/README.md)
+   from the accepted catalog revision using the private repository's
+   [local regeneration procedure](https://github.com/agents-tools/.github-private#local-regeneration).
+   Run each profile's checks and confirm that the rendered links reach the App.
+3. Check the install instructions and release link on the
+   [agents website](https://agents-tools.github.io/). When the App README or
+   catalog changes, refresh the site's pinned sources through its
+   [source update procedure](https://github.com/agents-tools/agents-tools.github.io#content-sources).
+   Run the site checks and verify the deployed page after publication.
+
+Record the release and tap revisions and the profile and website verification
+results with the release. Follow each repository's review and authorization
+flow for its publication.
