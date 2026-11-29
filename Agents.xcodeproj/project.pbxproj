@@ -379,7 +379,7 @@
 			repositoryURL = "https://github.com/agents-tools/core";
 			requirement = {
 				kind = revision;
-				revision = a2b665cbd4ad07aa8df0e191742f53855d699940;
+				revision = ce6640adeb53ce0152134547938a6e13472e28b5; /* 0.3.1 */
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
