@@ -6,7 +6,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/agents-tools/core",
       "state" : {
-        "revision" : "7ccd7cb955fc168e4dd5a61d42bc12f292c58a01"
+        "revision" : "a2b665cbd4ad07aa8df0e191742f53855d699940"
       }
     },
     {
@@ -95,7 +95,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/modelcontextprotocol/swift-sdk.git",
       "state" : {
-        "revision" : "a0ae212ebf6eab5f754c3129608bc5557637e605"
+        "revision" : "a0ae212ebf6eab5f754c3129608bc5557637e605",
+        "version" : "0.12.1"
       }
     },
     {
