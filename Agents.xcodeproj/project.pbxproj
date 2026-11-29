@@ -24,19 +24,11 @@
 			remoteGlobalIDString = A00000000000000000000010;
 			remoteInfo = AgentsApp;
 		};
-		A00000000000000000000043 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = A00000000000000000000001 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = A00000000000000000000010;
-			remoteInfo = AgentsApp;
-		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		A00000000000000000000020 /* Agents App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Agents App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		A00000000000000000000021 /* AgentsTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AgentsTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		A00000000000000000000022 /* AgentsUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AgentsUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -52,13 +44,6 @@
 			exceptions = (
 			);
 			path = AgentsTests;
-			sourceTree = "<group>";
-		};
-		A00000000000000000000006 /* AgentsUITests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-			);
-			path = AgentsUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -85,13 +70,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		A00000000000000000000037 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -100,7 +78,6 @@
 			children = (
 				A00000000000000000000004 /* Agents */,
 				A00000000000000000000005 /* AgentsTests */,
-				A00000000000000000000006 /* AgentsUITests */,
 				A00000000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -110,7 +87,6 @@
 			children = (
 				A00000000000000000000020 /* Agents App.app */,
 				A00000000000000000000021 /* AgentsTests.xctest */,
-				A00000000000000000000022 /* AgentsUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -170,27 +146,6 @@
 			productReference = A00000000000000000000021 /* AgentsTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
-		A00000000000000000000012 /* AgentsUITests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = A00000000000000000000053 /* Build configuration list for PBXNativeTarget "AgentsUITests" */;
-			buildPhases = (
-				A00000000000000000000036 /* Sources */,
-				A00000000000000000000037 /* Frameworks */,
-				A00000000000000000000038 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				A00000000000000000000041 /* PBXTargetDependency */,
-			);
-			fileSystemSynchronizedGroups = (
-				A00000000000000000000006 /* AgentsUITests */,
-			);
-			name = AgentsUITests;
-			productName = AgentsUITests;
-			productReference = A00000000000000000000022 /* AgentsUITests.xctest */;
-			productType = "com.apple.product-type.bundle.ui-testing";
-		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -205,10 +160,6 @@
 						CreatedOnToolsVersion = 27.0;
 					};
 					A00000000000000000000011 = {
-						CreatedOnToolsVersion = 27.0;
-						TestTargetID = A00000000000000000000010;
-					};
-					A00000000000000000000012 = {
 						CreatedOnToolsVersion = 27.0;
 						TestTargetID = A00000000000000000000010;
 					};
@@ -234,7 +185,6 @@
 			targets = (
 				A00000000000000000000010 /* AgentsApp */,
 				A00000000000000000000011 /* AgentsTests */,
-				A00000000000000000000012 /* AgentsUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -248,13 +198,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		A00000000000000000000035 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		A00000000000000000000038 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -278,13 +221,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		A00000000000000000000036 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -292,11 +228,6 @@
 			isa = PBXTargetDependency;
 			target = A00000000000000000000010 /* AgentsApp */;
 			targetProxy = A00000000000000000000042 /* PBXContainerItemProxy */;
-		};
-		A00000000000000000000041 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = A00000000000000000000010 /* AgentsApp */;
-			targetProxy = A00000000000000000000043 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -348,7 +279,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -358,7 +289,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = tools.agents.app;
 				PRODUCT_MODULE_NAME = AgentsApp;
 				PRODUCT_NAME = "Agents App";
@@ -370,7 +301,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -380,7 +311,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = tools.agents.app;
 				PRODUCT_MODULE_NAME = AgentsApp;
 				PRODUCT_NAME = "Agents App";
@@ -410,26 +341,6 @@
 			};
 			name = Release;
 		};
-		A00000000000000000000060 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				GENERATE_INFOPLIST_FILE = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = tools.agents.app.uitests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				TEST_TARGET_NAME = AgentsApp;
-			};
-			name = Debug;
-		};
-		A00000000000000000000061 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				GENERATE_INFOPLIST_FILE = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = tools.agents.app.uitests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				TEST_TARGET_NAME = AgentsApp;
-			};
-			name = Release;
-		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -456,15 +367,6 @@
 			buildConfigurations = (
 				A00000000000000000000058 /* Debug */,
 				A00000000000000000000059 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		A00000000000000000000053 /* Build configuration list for PBXNativeTarget "AgentsUITests" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				A00000000000000000000060 /* Debug */,
-				A00000000000000000000061 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

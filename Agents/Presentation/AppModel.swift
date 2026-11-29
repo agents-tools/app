@@ -37,8 +37,6 @@ final class AppModel {
     case apply(UUID)
     case packageActionTest
     case packageActionWrite
-    case existingConfigurationPreview(UUID)
-    case existingConfigurationApply(UUID)
     case mappings(UUID)
     case other
   }
@@ -139,8 +137,6 @@ final class AppModel {
   var skillTargetsUpdateSession: UpdateSession? {
     activeUpdateSession?.proposal.presentation == .skillTargets ? activeUpdateSession : nil
   }
-  var existingConfigurationSession: ExistingConfigurationSession?
-  private(set) var didApplyExistingConfiguration = false
   var registrySession: RegistrySession?
   var packageScope: WorkspaceScope?
   var catalogSession: CatalogSession?
@@ -159,7 +155,7 @@ final class AppModel {
   var isApplying: Bool {
     operations.values.contains {
       switch $0.purpose {
-      case .apply, .existingConfigurationApply, .creation, .watchApply, .watchSeen,
+      case .apply, .creation, .watchApply, .watchSeen,
         .clientRestoreWrite, .packageActionTest, .packageActionWrite:
         return true
       default: return false
@@ -242,9 +238,7 @@ final class AppModel {
     }
     cancelAssistance()
     cancelConnection()
-    cancelExistingConfiguration()
     promptSession?.stage = .outdated
-    didApplyExistingConfiguration = false
     self.scope = scope
     preferences.selectedScopeID = scope.id
     selectedSourceRecord = nil
@@ -829,24 +823,6 @@ final class AppModel {
       activeUpdateSession?.messages = result.diagnostics
       activeUpdateSession?.terminal = result.updateTerminal
       activeUpdateSession?.stage = result.disposition == .cancelled ? .cancelled : .finished
-    case .existingConfigurationPreview(let id) where existingConfigurationSession?.id == id:
-      existingConfigurationSession?.messages = result.diagnostics
-      if case .existingConfigurationPreview(let review) = result.output {
-        existingConfigurationSession?.review = review
-        existingConfigurationSession?.stage = .review
-        invalidateExistingConfigurationIfChanged()
-      } else {
-        existingConfigurationSession?.stage = .failed
-      }
-    case .existingConfigurationApply(let id) where existingConfigurationSession?.id == id:
-      if result.disposition == .completed {
-        existingConfigurationSession = nil
-        didApplyExistingConfiguration = true
-        page = .overview
-      } else {
-        existingConfigurationSession?.messages = result.diagnostics
-        existingConfigurationSession?.stage = .failed
-      }
     default: break
     }
   }
@@ -977,7 +953,6 @@ final class AppModel {
     importSession?.stale = true
     connectionSession?.stale = true
     connectionSession?.inputs = [:]
-    invalidateExistingConfigurationIfChanged()
     if let session = activeUpdateSession, !session.isInstructionOutputPreview,
       session.stage == .review || session.stage == .preparing
     {
@@ -1008,13 +983,6 @@ final class AppModel {
       refreshScheduled = false
       if refreshPending, !isTerminating, !isApplying, !hasWorkspaceRead { refresh() }
     }
-  }
-
-  private func invalidateExistingConfigurationIfChanged() {
-    guard let session = existingConfigurationSession, session.stage == .review,
-      !session.stale, session.review?.inputs.hasChanged == true
-    else { return }
-    existingConfigurationSession?.stale = true
   }
 
   func cancelQueuedOperations() {
@@ -1115,23 +1083,16 @@ final class AppModel {
       } else if case .userSkillReferences(let items) = result.output, var snapshot, snapshot.scope == scope {
         snapshot.skillWorkspaceItems = snapshot.skillWorkspaceItems.filter { $0.scope == scope } + items
         loadState = .loaded(snapshot)
-      } else if case .workspace = operation.purpose,
-        case .existingConfigurationAvailable = result.output
-      {
-        loadState = .existingConfigurationAvailable
-        readsStale = refreshPending
-        selectedSkillID = nil
       } else if case .workspace = operation.purpose, case .failed = result.disposition {
         loadState = .failed(result.diagnostics)
         selectedSkillID = nil
       } else if case .workspace = operation.purpose, case .cancelled = result.disposition {
         loadState = .idle
       }
-      if case .workspace = operation.purpose { invalidateExistingConfigurationIfChanged() }
     }
     if !isTerminating && currentSelection {
       switch operation.purpose {
-      case .apply, .existingConfigurationApply, .creation, .watchApply, .watchSeen,
+      case .apply, .creation, .watchApply, .watchSeen,
         .clientRestoreWrite, .packageActionWrite:
         refresh()
       default: break

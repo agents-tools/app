@@ -38,9 +38,7 @@ provides a SHA-256 checksum for the ZIP.
 ## Quick start
 
 1. Open **Agents App** and select **User Configuration** in the scope picker to
-   work with user-level configuration. If you see **Import User Configuration**,
-   choose **Review Import…** to preview the sources, skills, and instructions
-   available from an existing `agents.json`.
+   work with user-level configuration.
 2. For a project, open **Scope Actions**, choose **Add Project…**, and select
    the project directory. Pick that project in the scope picker to inspect and
    manage its configuration. The project list is stored in app preferences.
@@ -69,7 +67,7 @@ provides a SHA-256 checksum for the ZIP.
 ## Development
 
 Open `Agents.xcodeproj` in Xcode 27 and select the `AgentsApp` scheme. The
-project uses Swift 6, includes app, unit-test, and UI-test targets, and pins
+project uses Swift 6, includes app and unit-test targets, and pins
 [Agents Core](https://github.com/agents-tools/core) to a full commit. That
 revision must be available for package resolution. Local Debug builds use ad
 hoc signing.

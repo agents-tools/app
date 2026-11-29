@@ -132,11 +132,6 @@ struct WorkspaceView: View {
     .sheet(item: $model.importSession) { _ in ImportView(model: model) }
     .sheet(item: $model.connectionSession) { _ in ConnectionView(model: model) }
     .sheet(
-      item: Binding(
-        get: { model.existingConfigurationSession },
-        set: { if $0 == nil { model.cancelExistingConfiguration() } })
-    ) { _ in ExistingConfigurationView(model: model) }
-    .sheet(
       item: $model.registrySession,
       onDismiss: {
         guard let proposal = pendingReview else { return }
@@ -204,17 +199,6 @@ struct WorkspaceView: View {
         ProgressView()
         Text("Reading configuration…").foregroundStyle(.secondary)
       }.frame(maxWidth: .infinity, maxHeight: .infinity)
-    case (_, .existingConfigurationAvailable):
-      ContentUnavailableView {
-        Label("Import User Configuration", systemImage: "doc.text")
-      } description: {
-        Text("Import your sources, skills, and instructions from agents.json.")
-      } actions: {
-        Button("Review Import…") { model.previewExistingConfiguration() }
-          .buttonStyle(.borderedProminent)
-          .disabled(!model.canPreviewExistingConfiguration)
-          .accessibilityIdentifier("existingConfiguration.preview")
-      }
     case (_, .failed(let diagnostics)):
       ContentUnavailableView {
         Label("Configuration Unavailable", systemImage: "exclamationmark.triangle")
@@ -291,10 +275,6 @@ struct WorkspaceView: View {
         Button("Show Declaration") { model.page = .components }
           .disabled(model.snapshot == nil)
           .accessibilityIdentifier("workspace.declaration")
-        if case .existingConfigurationAvailable = model.loadState {
-          Button("Review Existing Configuration Import…") { model.previewExistingConfiguration() }
-            .disabled(!model.canPreviewExistingConfiguration)
-        }
         Button("Reveal Scope in Finder") {
           NSWorkspace.shared.open(model.scope.root)
         }
@@ -334,10 +314,6 @@ struct WorkspaceView: View {
         systemImage: "exclamationmark.triangle"
       )
       .padding(12).frame(maxWidth: .infinity, alignment: .leading).background(.bar)
-    } else if model.page == .overview && model.didApplyExistingConfiguration {
-      Label("Configuration imported", systemImage: "checkmark.circle")
-        .padding(8).frame(maxWidth: .infinity, alignment: .leading).background(.bar)
-        .accessibilityIdentifier("existingConfiguration.success")
     }
   }
 }

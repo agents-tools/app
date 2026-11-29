@@ -87,8 +87,6 @@ enum ContentOutput: Sendable {
   case packageLock(MarketplaceLockReport)
   case packageActionResults([LifecycleActionResult])
   case packageActionSave(LifecycleSaveResult)
-  case existingConfigurationAvailable
-  case existingConfigurationPreview(ExistingConfigurationReview)
   case mappings(UUID, [MappingItem])
 }
 

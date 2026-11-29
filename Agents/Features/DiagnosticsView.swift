@@ -88,15 +88,6 @@ struct DiagnosticsView: View {
             Text("Reading configuration…")
               .foregroundStyle(.secondary)
           }
-        case .existingConfigurationAvailable:
-          HStack(spacing: 10) {
-            Image(systemName: "doc.badge.plus")
-              .foregroundStyle(.secondary)
-            Text("Existing configuration available")
-            Spacer()
-            Button("Review Import…") { model.previewExistingConfiguration() }
-              .disabled(!model.canPreviewExistingConfiguration)
-          }
         case .idle, .failed:
           HStack(spacing: 10) {
             Image(systemName: "exclamationmark.circle")

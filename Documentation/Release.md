@@ -1,6 +1,6 @@
 # Releasing Agents App
 
-GitHub Releases distributes a universal ZIP for Apple silicon and Intel Macs running macOS 15 or later. The release links a SHA-256 checksum alongside the ZIP. Run `shasum -a 256 -c Agents-App-0.1.0-universal.zip.sha256` from the directory containing both files to verify the first release.
+GitHub Releases distributes a universal ZIP for Apple silicon and Intel Macs running macOS 15 or later. The release links a SHA-256 checksum alongside the ZIP. From the directory containing both files, pass the downloaded `.sha256` file to `shasum -a 256 -c`.
 
 ## Repository setup
 
@@ -11,8 +11,8 @@ GitHub Releases distributes a universal ZIP for Apple silicon and Intel Macs run
 
 ## Publish
 
-1. Confirm the accepted release commit is the tip of `master` and its **Check** workflow passed on the master-branch push. Check the app target's Release `MARKETING_VERSION` in `Agents.xcodeproj`. For the first release it is `0.1.0`.
-2. After the owner approves the tag, create and push the annotated `v0.1.0` tag at the exact accepted commit. Keep published tags fixed.
+1. Confirm the accepted release commit is the tip of `master` and its **Check** workflow passed on the master-branch push. Check the app target's Release `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `Agents.xcodeproj`.
+2. After the owner approves the tag, create and push the annotated tag formed by prefixing the marketing version with `v` at the exact accepted commit. Keep published tags fixed.
 3. Dispatch the **Release** workflow on `master` with the `publish` operation, tag, and full tagged source SHA. The dispatch commit must descend from the tagged source. The workflow allows differences in the release workflow, its three scripts, and this release guide. It checks the remote tag and requires a successful **Check** from a push to `master` for both the tagged commit and dispatch commit before the protected job starts.
 4. The production job archives both architectures from a detached checkout of the tagged source using its committed package lock. The release scripts run from the master dispatch checkout. The job signs with Developer ID and a secure timestamp, notarizes with the Team API key, and staples and verifies the app extracted from the final ZIP. It preserves the signed ZIP, checksum, source SHA, tag object SHA, and packaging commit SHA before creating or completing a draft release. It then verifies the unauthenticated public downloads against that candidate.
 
