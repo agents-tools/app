@@ -113,15 +113,6 @@ struct LaunchInput {
   static var current: Self {
     let environment = ProcessInfo.processInfo.environment
     #if DEBUG
-      if environment["AGENTS_APP_TESTING"] == "1",
-        let path = environment["AGENTS_APP_FIXTURE_ROOT"], path.hasPrefix("/")
-      {
-        let root = URL(fileURLWithPath: path, isDirectory: true)
-        let home = root.appendingPathComponent("home", isDirectory: true)
-        return Self(
-          home: home, projects: [], isFixture: true,
-          environment: ["HOME": home.path, "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"])
-      }
       let arguments = ProcessInfo.processInfo.arguments
       if let index = arguments.firstIndex(of: "--agents-fixture-root"),
         arguments.indices.contains(index + 1), arguments[index + 1].hasPrefix("/")

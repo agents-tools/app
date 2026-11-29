@@ -115,21 +115,9 @@ struct CoreReader: Sendable {
         disposition: .completed, snapshot: snapshot, diagnostics: [],
         readDependencies: readDependencies)
     } catch {
-      var diagnostics = Self.diagnostics(error, scope: scope, operation: "Read configuration")
-      if scope.kind == .user {
-        do {
-          if try ExistingGlobalConfiguration.isAvailable(environment: runtime) {
-            return CoreCompletion(disposition: .completed, output: .existingConfigurationAvailable)
-          }
-        } catch {
-          diagnostics.append(
-            AppDiagnostic(
-              scope: scope, operation: "Check for existing configuration",
-              message: error.localizedDescription))
-        }
-      }
       return CoreCompletion(
-        disposition: .failed, snapshot: nil, diagnostics: diagnostics)
+        disposition: .failed,
+        diagnostics: Self.diagnostics(error, scope: scope, operation: "Read configuration"))
     }
   }
 
@@ -178,10 +166,6 @@ struct CoreReader: Sendable {
     if store.scope == .project { selections.append(store.environment.projectOrganizationPolicy) }
     for selection in selections {
       if case .local(let url) = selection?.source { dependencies.append(.entry(url)) }
-    }
-    if store.scope == .user {
-      dependencies.append(
-        .entry(ExistingConfigurationSession.existingDeclaration(in: store.directory)))
     }
     return dependencies
   }
