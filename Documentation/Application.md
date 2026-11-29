@@ -135,6 +135,6 @@ The framework is weak-linked for the macOS 15 deployment target and used only be
 
 ## Development validation
 
-The shared scheme isolates its test host through explicit Debug-only test inputs and in-memory preferences. A Debug launch may also supply `--agents-fixture-root <absolute-directory>`; that directory contains `home` and `project` subdirectories prepared by the developer. The launch input does not create fixtures. Release builds ignore these inputs.
+The unit tests supply isolated fixture roots and in-memory preferences. For manual UI acceptance, a Debug launch may supply `--agents-fixture-root <absolute-directory>`; that directory contains `home` and `project` subdirectories prepared by the developer. The launch input does not create fixtures. Release builds ignore these inputs.
 
 Unit tests exercise operation ownership and quit decisions with controlled worker and cleanup timing, stale-selection diagnostics, real Core reads, invalid/orphan configuration, no-write browsing, fixture-only creation and overwrite refusal, real prompt rendering and mappings, typed edit/preview/apply, fingerprint rejection, full restore, source discovery, ephemeral runtime input, source-map presentation, real file-event invalidation and assistance ownership/privacy projection. Unconditional integration failures remain acceptance blockers. UI acceptance uses the designated computer-use surface.
