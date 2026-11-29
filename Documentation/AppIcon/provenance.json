@@ -1,0 +1,49 @@
+{
+  "icon": "agents",
+  "source": "https://github.com/agents-tools/.github/blob/fc8a2fc1b9d5dcea39788d0c70cd35dded2673ea/DESIGN.md#iconography",
+  "skill": "apple-app-icon-design",
+  "skill_commit": "da4e6a8fd4ed99659c52cfd04c84d79fa39aa6cd",
+  "command": "python3 <skill>/scripts/app_icons.py <source>/DESIGN.md --name agents --style liquid-glass --document-only --out <output>",
+  "copies": [
+    {
+      "path": "Agents/AppIcon.icon/Assets/01-01.svg",
+      "output": "agents.icon/Assets/01-01.svg",
+      "sha256": "e78bb7dced237a0008c87f4b3fd53b1eb255ca934e5994b0b67551cc2e40d692"
+    },
+    {
+      "path": "Agents/AppIcon.icon/Assets/01-02.svg",
+      "output": "agents.icon/Assets/01-02.svg",
+      "sha256": "a785744f77b0bf9d519504cb6061162d9898b59d168710b351c86015d05cb9ad"
+    },
+    {
+      "path": "Agents/AppIcon.icon/Assets/02-01.svg",
+      "output": "agents.icon/Assets/02-01.svg",
+      "sha256": "4d36fb80f24af10098541f1293b1d597ed7034b6bd0dee4eff7b513d839ad9c2"
+    },
+    {
+      "path": "Agents/AppIcon.icon/Assets/02-02.svg",
+      "output": "agents.icon/Assets/02-02.svg",
+      "sha256": "ea29ba9089a2415fac747b7ed2f2421eba6545ed62cfade0db8461b031013811"
+    },
+    {
+      "path": "Agents/AppIcon.icon/Assets/02-03.svg",
+      "output": "agents.icon/Assets/02-03.svg",
+      "sha256": "ff89081406d99d8e6c7a3a197fe6867bcaeeff2a112457ca69c5a306ea997f64"
+    },
+    {
+      "path": "Agents/AppIcon.icon/Assets/03-01.svg",
+      "output": "agents.icon/Assets/03-01.svg",
+      "sha256": "d090355d02291883a6ddc76d5ade5803ca7770746069667348a3d71d961f9470"
+    },
+    {
+      "path": "Agents/AppIcon.icon/Assets/04-01.svg",
+      "output": "agents.icon/Assets/04-01.svg",
+      "sha256": "4c933560440fda6cb9e416d6ca600436caf5280abdc8dc866ed0cf286d0ff45e"
+    },
+    {
+      "path": "Agents/AppIcon.icon/icon.json",
+      "output": "agents.icon/icon.json",
+      "sha256": "440f6574ff71b9f800f4b5b488aa77c5eaf468a1e6ea96828191ea46b48e8b11"
+    }
+  ]
+}
