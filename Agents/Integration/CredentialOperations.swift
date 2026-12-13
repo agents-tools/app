@@ -77,7 +77,7 @@ protocol DesktopCredentialWriter {
   func save(_ provider: ProviderID, profile: String, force: Bool, hint: String?) throws
   func change(
     _ provider: ProviderID, _ change: AppChange, reload: Bool,
-    expectedRegistrationID: UUID?, recoveryOnly: Bool
+    expectedRegistrationID: UUID?, rollbackMode: AppRollbackMode
   ) throws
   func remove(_ provider: ProviderID, profile: String, expectedRegistrationID: UUID?) throws
 }
@@ -109,13 +109,14 @@ struct CredentialRequest: Sendable, Identifiable {
       try desktop().save(provider, profile: name, force: false, hint: nil)
     case .use(let provider, let id, let profile):
       try desktop().change(
-        provider, .use(profile), reload: reload, expectedRegistrationID: id, recoveryOnly: false)
+        provider, .use(profile), reload: reload, expectedRegistrationID: id, rollbackMode: .any)
     case .rollback(let provider, let recovery):
       try desktop().change(
-        provider, .rollback, reload: reload, expectedRegistrationID: nil, recoveryOnly: recovery)
+        provider, .rollback, reload: reload, expectedRegistrationID: nil,
+        rollbackMode: recovery ? .recoveryOnly : .ordinaryOnly)
     case .restore(let provider):
       try desktop().change(
-        provider, .restore, reload: reload, expectedRegistrationID: nil, recoveryOnly: false)
+        provider, .restore, reload: reload, expectedRegistrationID: nil, rollbackMode: .any)
     case .removeDesktop(let provider, let id, let profile):
       try desktop().remove(provider, profile: profile, expectedRegistrationID: id)
     case .cooldown(let row):

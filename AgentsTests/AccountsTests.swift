@@ -106,7 +106,8 @@ private final class AccountFixture: Sendable {
 
 extension AccountFixture: DesktopCredentialWriter, CLICredentialWriter {
   private func write(
-    _ operation: String, domain: CredentialDomain, expected: UUID?, recoveryOnly: Bool = false,
+    _ operation: String, domain: CredentialDomain, expected: UUID?,
+    rollbackMode: AppRollbackMode = .any,
     update: (inout State) -> Void = { _ in }
   ) throws {
     record(operation)
@@ -117,7 +118,13 @@ extension AccountFixture: DesktopCredentialWriter, CLICredentialWriter {
       if let expected, domain == .app, expected != value.desktopID {
         throw AppCredentialError.conflict
       }
-      if recoveryOnly && !value.pending { throw AppCredentialError.conflict }
+      switch rollbackMode {
+      case .any: break
+      case .recoveryOnly:
+        guard value.pending else { throw AppCredentialError.conflict }
+      case .ordinaryOnly:
+        guard !value.pending else { throw AppCredentialError.conflict }
+      }
       if let failure = value.failure {
         if failure == .recoveryRequired { value.pending = true }
         throw failure
@@ -133,18 +140,20 @@ extension AccountFixture: DesktopCredentialWriter, CLICredentialWriter {
 
   func change(
     _ provider: ProviderID, _ change: AppChange, reload: Bool,
-    expectedRegistrationID: UUID?, recoveryOnly: Bool
+    expectedRegistrationID: UUID?, rollbackMode: AppRollbackMode
   ) throws {
     switch change {
     case .use:
+      #expect(rollbackMode == .any)
       try write("Switch", domain: .app, expected: expectedRegistrationID)
     case .rollback:
       try write(
-        "Roll Back", domain: .app, expected: expectedRegistrationID, recoveryOnly: recoveryOnly
+        "Roll Back", domain: .app, expected: expectedRegistrationID, rollbackMode: rollbackMode
       ) {
         $0.pending = false
       }
     case .restore:
+      #expect(rollbackMode == .any)
       try write("Restore", domain: .app, expected: nil)
     }
   }
@@ -418,6 +427,42 @@ struct AccountsTests {
     model.confirmCredential(.init(action: .rollback(.codex, recovery: false)))
     try await idle(model)
     #expect(spy.state.withLock { $0.writes } == ["Roll Back"])
+  }
+
+  @Test func ordinaryRollbackCannotRecoverANewlyInterruptedSwitch() async throws {
+    let fixture = try TestFixture()
+    defer { try? fixture.remove() }
+    let spy = AccountFixture()
+    var credentials = spy.credentials
+    let perform = credentials.perform
+    credentials.perform = { request in
+      // Another process leaves a pending switch after confirmation but before the writer locks.
+      if request.action == .rollback(.codex, recovery: false) {
+        spy.state.withLock { $0.pending = true }
+      }
+      try perform(request)
+    }
+    let model = spy.model(home: fixture.home, credentials: credentials)
+    model.readCredentials()
+    try await idle(model)
+    let ordinary = CredentialAction.rollback(.codex, recovery: false)
+    let recovery = CredentialAction.rollback(.codex, recovery: true)
+    #expect(model.canPerform(ordinary))
+    model.confirmCredential(.init(action: ordinary))
+    try await idle(model)
+    #expect(spy.calls.contains("Roll Back"))
+    #expect(model.credentials.issue == .desktop(.conflict))
+    #expect(spy.state.withLock { $0.writes.isEmpty })
+    #expect(model.credentials.inventory?.pending == .codex)
+    #expect(!model.canPerform(ordinary))
+    #expect(model.canPerform(recovery))
+
+    model.confirmCredential(.init(action: recovery))
+    try await idle(model)
+    #expect(model.credentials.issue == nil)
+    #expect(spy.state.withLock { $0.writes } == ["Roll Back"])
+    #expect(model.credentials.inventory?.pending == nil)
+    #expect(model.canPerform(ordinary))
   }
 
   @Test func replacementAtRefreshPreventsProviderLaunchAndLocalScan() async throws {
