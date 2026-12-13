@@ -35,7 +35,8 @@ enum CredentialAction: Sendable, Equatable {
   var provider: ProviderID {
     switch self {
     case .save(let id), .use(let id, _, _), .rollback(let id, _), .restore(let id),
-      .removeDesktop(let id, _, _): id
+      .removeDesktop(let id, _, _):
+      id
     case .cooldown(let row), .clearCooldown(let row), .removeCLI(let row): row.provider
     }
   }
@@ -49,9 +50,12 @@ enum CredentialAction: Sendable, Equatable {
 
   func allowed(in inventory: CredentialInventory) -> Bool {
     if let row = cliProfile {
-      guard let current = inventory.cli?.first(where: {
-        $0.registrationID == row.registrationID && $0.provider == row.provider && $0.profile == row.profile
-      }) else { return false }
+      guard
+        let current = inventory.cli?.first(where: {
+          $0.registrationID == row.registrationID && $0.provider == row.provider
+            && $0.profile == row.profile
+        })
+      else { return false }
       if case .removeCLI = self { return !current.activeLease }
       return true
     }
@@ -68,12 +72,64 @@ enum CredentialAction: Sendable, Equatable {
   }
 }
 
+// Require explicit guards at the writer boundary, even where Core supplies defaults.
+protocol DesktopCredentialWriter {
+  func save(_ provider: ProviderID, profile: String, force: Bool, hint: String?) throws
+  func change(
+    _ provider: ProviderID, _ change: AppChange, reload: Bool,
+    expectedRegistrationID: UUID?, recoveryOnly: Bool
+  ) throws
+  func remove(_ provider: ProviderID, profile: String, expectedRegistrationID: UUID?) throws
+}
+
+protocol CLICredentialWriter {
+  func cooldown(
+    provider: ProviderID, profile: String, duration: TimeInterval, reason: String?,
+    expectedRegistrationID: UUID?
+  ) throws -> Date
+  func clearCooldown(provider: ProviderID, profile: String, expectedRegistrationID: UUID?) throws
+  func remove(provider: ProviderID, profile: String, expectedRegistrationID: UUID?) throws
+}
+
+extension AppCredentialOperations: DesktopCredentialWriter {}
+extension CredentialOperations: CLICredentialWriter {}
+
 struct CredentialRequest: Sendable, Identifiable {
   let id = UUID()
   let action: CredentialAction
   var name = ""
   var reload = false
   var minutes = 30
+
+  func perform(
+    desktop: () throws -> some DesktopCredentialWriter, cli: () throws -> some CLICredentialWriter
+  ) throws {
+    switch action {
+    case .save(let provider):
+      try desktop().save(provider, profile: name, force: false, hint: nil)
+    case .use(let provider, let id, let profile):
+      try desktop().change(
+        provider, .use(profile), reload: reload, expectedRegistrationID: id, recoveryOnly: false)
+    case .rollback(let provider, let recovery):
+      try desktop().change(
+        provider, .rollback, reload: reload, expectedRegistrationID: nil, recoveryOnly: recovery)
+    case .restore(let provider):
+      try desktop().change(
+        provider, .restore, reload: reload, expectedRegistrationID: nil, recoveryOnly: false)
+    case .removeDesktop(let provider, let id, let profile):
+      try desktop().remove(provider, profile: profile, expectedRegistrationID: id)
+    case .cooldown(let row):
+      _ = try cli().cooldown(
+        provider: row.provider, profile: row.profile, duration: Double(minutes) * 60, reason: nil,
+        expectedRegistrationID: row.registrationID)
+    case .clearCooldown(let row):
+      try cli().clearCooldown(
+        provider: row.provider, profile: row.profile, expectedRegistrationID: row.registrationID)
+    case .removeCLI(let row):
+      try cli().remove(
+        provider: row.provider, profile: row.profile, expectedRegistrationID: row.registrationID)
+    }
+  }
 }
 
 struct CredentialClient: Sendable {
@@ -85,7 +141,8 @@ struct CredentialClient: Sendable {
 
   static func live(environment: [String: String]) -> Self {
     @Sendable func profiles() throws -> CredentialOperations {
-      try CredentialOperations(paths: CredentialPaths(environment: environment), environment: environment)
+      try CredentialOperations(
+        paths: CredentialPaths(environment: environment), environment: environment)
     }
 
     return Self(
@@ -95,7 +152,8 @@ struct CredentialClient: Sendable {
           DesktopProvider(
             id: status.provider, pending: status.pending,
             profiles: report.profiles.filter { $0.provider == status.provider }.map {
-              .init(id: $0.registrationID, name: $0.profile, active: $0.active, available: $0.available)
+              .init(
+                id: $0.registrationID, name: $0.profile, active: $0.active, available: $0.available)
             })
         }
       },
@@ -104,35 +162,18 @@ struct CredentialClient: Sendable {
         let folders = (environment["PATH"] ?? "").split(separator: ":").map(String.init)
         return installedCLI(in: folders + ["/opt/homebrew/bin", "/usr/local/bin"])
       },
-      perform: { request in
-        switch request.action {
-        case .save(let provider):
-          try AppCredentialOperations.live().save(provider, profile: request.name)
-        case .use(let provider, _, let name):
-          try AppCredentialOperations.live().change(provider, .use(name), reload: request.reload)
-        case .rollback(let provider, _):
-          try AppCredentialOperations.live().change(provider, .rollback, reload: request.reload)
-        case .restore(let provider):
-          try AppCredentialOperations.live().change(provider, .restore, reload: request.reload)
-        case .removeDesktop(let provider, _, let name):
-          try AppCredentialOperations.live().remove(provider, profile: name)
-        case .cooldown(let row):
-          _ = try profiles().cooldown(
-            provider: row.provider, profile: row.profile, duration: Double(request.minutes) * 60)
-        case .clearCooldown(let row):
-          try profiles().clearCooldown(provider: row.provider, profile: row.profile)
-        case .removeCLI(let row):
-          try profiles().remove(provider: row.provider, profile: row.profile)
-        }
-      },
+      perform: { try $0.perform(desktop: AppCredentialOperations.live, cli: profiles) },
       inspect: { provider in
-        try AppCredentialOperations.live().doctor(provider: provider).allSatisfy { $0.outcome != .fail }
+        try AppCredentialOperations.live().doctor(provider: provider).allSatisfy {
+          $0.outcome != .fail
+        }
       })
   }
 
   static func installedCLI(in folders: [String]) -> String? {
     for folder in folders where folder.hasPrefix("/") {
-      let url = URL(fileURLWithPath: folder).appendingPathComponent("agents").resolvingSymlinksInPath()
+      let url = URL(fileURLWithPath: folder).appendingPathComponent("agents")
+        .resolvingSymlinksInPath()
       guard url.lastPathComponent == "agents",
         (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true,
         FileManager.default.isExecutableFile(atPath: url.path)
@@ -149,18 +190,12 @@ struct CredentialClient: Sendable {
   func execute(_ request: CredentialRequest) -> CoreCompletion {
     let issue: CredentialIssue?
     do {
-      // Core addresses mutations by name. Reject a replaced registration or resolved recovery
-      // before handing a confirmed action to the writer.
-      let current = CredentialInventory(
-        desktop: request.action.cliProfile == nil ? try desktop() : nil,
-        cli: request.action.cliProfile != nil ? try cli() : nil, executable: nil)
-      guard request.action.allowed(in: current) else { throw CredentialIssue.changed }
       try perform(request)
       issue = nil
     } catch let error as AppCredentialError {
       issue = .desktop(error)
-    } catch let error as CredentialIssue {
-      issue = error
+    } catch CredentialError.registrationChanged {
+      issue = .changed
     } catch CredentialError.profileBusy {
       issue = .busy
     } catch {

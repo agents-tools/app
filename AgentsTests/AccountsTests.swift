@@ -9,6 +9,9 @@ import Testing
 private final class AccountFixture: Sendable {
   struct State {
     var calls: [String] = []
+    var desktopID = UUID()
+    var cliID = UUID()
+    var writes: [String] = []
     var desktop = true
     var cli = true
     var pending = false
@@ -18,8 +21,8 @@ private final class AccountFixture: Sendable {
   }
 
   let state = Mutex(State())
-  let desktopID = UUID()
-  let cliID = UUID()
+  var desktopID: UUID { state.withLock { $0.desktopID } }
+  var cliID: UUID { state.withLock { $0.cliID } }
 
   var calls: [String] { state.withLock { $0.calls } }
 
@@ -37,7 +40,7 @@ private final class AccountFixture: Sendable {
             DesktopProvider(
               id: .codex, pending: value.pending,
               profiles: value.desktop
-                ? [.init(id: desktopID, name: "work", active: false, available: true)] : []),
+                ? [.init(id: value.desktopID, name: "work", active: false, available: true)] : []),
             DesktopProvider(id: .claude, pending: false, profiles: []),
           ]
         }
@@ -52,21 +55,7 @@ private final class AccountFixture: Sendable {
         return [try JSONDecoder().decode(ProfileSnapshot.self, from: Data(json.utf8))]
       },
       executable: { nil },
-      perform: { [self] request in
-        record(request.action.title)
-        try state.withLock { value in
-          if let failure = value.failure {
-            if failure == .recoveryRequired { value.pending = true }
-            throw failure
-          }
-          switch request.action {
-          case .removeCLI: value.cli = false
-          case .removeDesktop: value.desktop = false
-          case .rollback: value.pending = false
-          default: break
-          }
-        }
-      },
+      perform: { [self] in try $0.perform(desktop: { self }, cli: { self }) },
       inspect: { [self] _ in
         record("inspect")
         return state.withLock { $0.inspectionPasses }
@@ -93,7 +82,12 @@ private final class AccountFixture: Sendable {
         if state.withLock({ $0.unreadableUsage == domain }) { throw UsageError.invalid }
         return [try report(domain, total: domain == .app ? 42 : 100)]
       },
-      refresh: { [self] provider, name in record("refresh \(provider.rawValue) \(name)") },
+      refresh: { [self] provider, name, id in
+        try state.withLock { value in
+          guard id == value.cliID else { throw UsageError.registrationChanged }
+          value.calls.append("refresh \(provider.rawValue) \(name)")
+        }
+      },
       local: { [self] _, _ in
         record("local")
         return [try report(.cli, total: 250)]
@@ -104,8 +98,77 @@ private final class AccountFixture: Sendable {
     -> AppModel
   {
     AppModel(
-      home: home, preferences: AppPreferences(defaults: nil), processEnvironment: ["HOME": home.path],
+      home: home, preferences: AppPreferences(defaults: nil),
+      processEnvironment: ["HOME": home.path],
       credentialClient: credentials ?? self.credentials, usageClient: usage ?? self.usage)
+  }
+}
+
+extension AccountFixture: DesktopCredentialWriter, CLICredentialWriter {
+  private func write(
+    _ operation: String, domain: CredentialDomain, expected: UUID?, recoveryOnly: Bool = false,
+    update: (inout State) -> Void = { _ in }
+  ) throws {
+    record(operation)
+    try state.withLock { value in
+      if let expected, domain == .cli, expected != value.cliID {
+        throw CredentialError.registrationChanged(provider: .codex, profile: "work")
+      }
+      if let expected, domain == .app, expected != value.desktopID {
+        throw AppCredentialError.conflict
+      }
+      if recoveryOnly && !value.pending { throw AppCredentialError.conflict }
+      if let failure = value.failure {
+        if failure == .recoveryRequired { value.pending = true }
+        throw failure
+      }
+      value.writes.append(operation)
+      update(&value)
+    }
+  }
+
+  func save(_ provider: ProviderID, profile: String, force: Bool, hint: String?) throws {
+    try write("Save Current", domain: .app, expected: nil)
+  }
+
+  func change(
+    _ provider: ProviderID, _ change: AppChange, reload: Bool,
+    expectedRegistrationID: UUID?, recoveryOnly: Bool
+  ) throws {
+    switch change {
+    case .use:
+      try write("Switch", domain: .app, expected: expectedRegistrationID)
+    case .rollback:
+      try write(
+        "Roll Back", domain: .app, expected: expectedRegistrationID, recoveryOnly: recoveryOnly
+      ) {
+        $0.pending = false
+      }
+    case .restore:
+      try write("Restore", domain: .app, expected: nil)
+    }
+  }
+
+  func remove(_ provider: ProviderID, profile: String, expectedRegistrationID: UUID?) throws {
+    try write("Remove desktop", domain: .app, expected: expectedRegistrationID) {
+      $0.desktop = false
+    }
+  }
+
+  func remove(provider: ProviderID, profile: String, expectedRegistrationID: UUID?) throws {
+    try write("Remove CLI", domain: .cli, expected: expectedRegistrationID) { $0.cli = false }
+  }
+
+  func cooldown(
+    provider: ProviderID, profile: String, duration: TimeInterval, reason: String?,
+    expectedRegistrationID: UUID?
+  ) throws -> Date {
+    try write("Cooldown", domain: .cli, expected: expectedRegistrationID)
+    return Date(timeIntervalSince1970: duration)
+  }
+
+  func clearCooldown(provider: ProviderID, profile: String, expectedRegistrationID: UUID?) throws {
+    try write("Clear cooldown", domain: .cli, expected: expectedRegistrationID)
   }
 }
 
@@ -209,7 +272,8 @@ struct AccountsTests {
     model.readCredentials()
     try await idle(model)
     let row = try #require(model.credentials.inventory?.cli?.first)
-    let action: CredentialAction = domain == .app
+    let action: CredentialAction =
+      domain == .app
       ? .removeDesktop(.codex, spy.desktopID, "work") : .removeCLI(row)
     model.confirmCredential(.init(action: action))
     try await idle(model)
@@ -249,7 +313,7 @@ struct AccountsTests {
     var credentials = spy.credentials
     credentials.perform = { _ in throw SensitiveFixtureError() }
     var usage = spy.usage
-    usage.refresh = { _, _ in throw SensitiveFixtureError() }
+    usage.refresh = { _, _, _ in throw SensitiveFixtureError() }
     let model = spy.model(home: fixture.home, credentials: credentials, usage: usage)
     model.readCredentials()
     model.readUsage()
@@ -280,39 +344,122 @@ struct AccountsTests {
     try Data().write(to: cli)
     #expect(CredentialClient.installedCLI(in: [fixture.home.path]) == nil)
     try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: cli.path)
-    #expect(CredentialClient.installedCLI(in: [fixture.home.path]) == cli.resolvingSymlinksInPath().path)
+    #expect(
+      CredentialClient.installedCLI(in: [fixture.home.path]) == cli.resolvingSymlinksInPath().path)
   }
 
-  @Test func staleRemovalAndRefreshCannotTargetAReplacementProfile() async throws {
+  @Test func replacementAtWriteRejectsEveryConfirmedProfileMutation() async throws {
     let fixture = try TestFixture()
     defer { try? fixture.remove() }
     let spy = AccountFixture()
-    let replacement = AccountFixture()
-    var usage = spy.usage
-    usage.cached = { domain in
-      if spy.state.withLock({ $0.cli }) { return try spy.usage.cached(domain) }
-      return try replacement.usage.cached(domain)
-    }
     var credentials = spy.credentials
-    credentials.cli = {
-      if spy.state.withLock({ $0.cli }) { return try spy.credentials.cli() }
-      return try replacement.credentials.cli()
+    let perform = credentials.perform
+    credentials.perform = { request in
+      // Another process re-registers the same name after confirmation, just before the lock.
+      spy.state.withLock { value in
+        if request.action.cliProfile == nil {
+          value.desktopID = UUID()
+        } else {
+          value.cliID = UUID()
+        }
+      }
+      try perform(request)
     }
-    let model = spy.model(home: fixture.home, credentials: credentials, usage: usage)
+    let model = spy.model(home: fixture.home, credentials: credentials)
     model.readCredentials()
+    try await idle(model)
+    let actions: [(String, (UUID, ProfileSnapshot) -> CredentialAction)] = [
+      ("Switch", { id, _ in .use(.codex, id, "work") }),
+      ("Remove desktop", { id, _ in .removeDesktop(.codex, id, "work") }),
+      ("Remove CLI", { _, row in .removeCLI(row) }),
+      ("Cooldown", { _, row in .cooldown(row) }),
+      ("Clear cooldown", { _, row in .clearCooldown(row) }),
+    ]
+    for (operation, makeAction) in actions {
+      let inventory = try #require(model.credentials.inventory)
+      let desktop = try #require(inventory.desktop?.first?.profiles.first)
+      let cli = try #require(inventory.cli?.first)
+      let action = makeAction(desktop.id, cli)
+      let expected: CredentialIssue = action.cliProfile == nil ? .desktop(.conflict) : .changed
+      let before = spy.calls.count
+      model.confirmCredential(.init(action: action))
+      try await idle(model)
+      #expect(spy.calls.dropFirst(before).first == operation)
+      #expect(model.credentials.issue == expected)
+      #expect(spy.state.withLock { $0.writes.isEmpty })
+      #expect(model.credentials.inventory?.desktop?.first?.profiles.first?.id == spy.desktopID)
+      #expect(model.credentials.inventory?.cli?.first?.registrationID == spy.cliID)
+      #expect(!model.canPerform(action))
+    }
+  }
+
+  @Test func completedRecoveryCannotFallThroughToOrdinaryRollback() async throws {
+    let fixture = try TestFixture()
+    defer { try? fixture.remove() }
+    let spy = AccountFixture()
+    spy.state.withLock { $0.pending = true }
+    var credentials = spy.credentials
+    let perform = credentials.perform
+    credentials.perform = { request in
+      spy.state.withLock { $0.pending = false }
+      try perform(request)
+    }
+    let model = spy.model(home: fixture.home, credentials: credentials)
+    model.readCredentials()
+    try await idle(model)
+    let recovery = CredentialAction.rollback(.codex, recovery: true)
+    #expect(model.canPerform(recovery))
+    model.confirmCredential(.init(action: recovery))
+    try await idle(model)
+    #expect(spy.calls.contains("Roll Back"))
+    #expect(model.credentials.issue == .desktop(.conflict))
+    #expect(spy.state.withLock { $0.writes.isEmpty })
+    #expect(!model.canPerform(recovery))
+    model.confirmCredential(.init(action: .rollback(.codex, recovery: false)))
+    try await idle(model)
+    #expect(spy.state.withLock { $0.writes } == ["Roll Back"])
+  }
+
+  @Test func replacementAtRefreshPreventsProviderLaunchAndLocalScan() async throws {
+    let fixture = try TestFixture()
+    defer { try? fixture.remove() }
+    let spy = AccountFixture()
+    var usage = spy.usage
+    let refresh = usage.refresh
+    usage.refresh = { provider, profile, id in
+      spy.state.withLock { $0.cliID = UUID() }
+      try refresh(provider, profile, id)
+    }
+    let model = spy.model(home: fixture.home, usage: usage)
     model.readUsage()
     try await idle(model)
-    let profile = try #require(model.credentials.inventory?.cli?.first)
     let row = try #require(model.usage.result?.cli?.first)
-    spy.state.withLock { $0.cli = false }
-    model.confirmCredential(.init(action: .removeCLI(profile)))
-    try await idle(model)
-    #expect(model.credentials.issue == .changed)
-    #expect(!spy.calls.contains("Remove"))
     model.readUsage(refreshing: row)
     try await idle(model)
-    #expect(model.usage.result?.message != nil)
+    #expect(row.registrationID != spy.cliID)
+    #expect(model.usage.result?.cli?.first?.registrationID == spy.cliID)
+    #expect(model.usage.result?.message?.contains("profile changed") == true)
     #expect(!spy.calls.contains("refresh codex work"))
+    #expect(!spy.calls.contains("local"))
+  }
+
+  @Test func codexQuotaFailureStillShowsLocalSessionUsage() async throws {
+    let fixture = try TestFixture()
+    defer { try? fixture.remove() }
+    let spy = AccountFixture()
+    var usage = spy.usage
+    usage.refresh = { _, _, _ in throw UsageError.codexAuthenticationExpired }
+    let model = spy.model(home: fixture.home, usage: usage)
+    model.readUsage()
+    try await idle(model)
+    let row = try #require(model.usage.result?.cli?.first)
+    #expect(row.localUsage?.totalTokens == 100)
+    model.readUsage(refreshing: row)
+    try await idle(model)
+    let result = try #require(model.usage.result)
+    #expect(result.cli?.first?.localUsage?.totalTokens == 250)
+    #expect(result.message?.contains(UsageError.codexAuthenticationExpired.rawValue) == true)
+    #expect(result.desktop?.first?.localUsage?.totalTokens == 42)
   }
 
   @Test func closingDuringSwitchWaitsForFinalOutcomeAcrossPages() async throws {
