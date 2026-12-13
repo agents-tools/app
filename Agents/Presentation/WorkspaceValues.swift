@@ -16,7 +16,7 @@ struct WorkspaceScope: Hashable, Codable, Sendable, Identifiable {
 
 enum WorkspacePage: String, CaseIterable, Identifiable {
   case overview, skills, instructions, mcp, other, packages, sources, installedComponents, backups, diagnostics
-  case components
+  case components, credentials, usage
 
   var id: Self { self }
   var title: String {
@@ -31,6 +31,8 @@ enum WorkspacePage: String, CaseIterable, Identifiable {
     case .installedComponents: "Components"
     case .diagnostics: "Diagnostics"
     case .backups: "Backups"
+    case .credentials: "Credentials"
+    case .usage: "Usage"
     case .components: "Declaration"
     }
   }
@@ -46,7 +48,19 @@ enum WorkspacePage: String, CaseIterable, Identifiable {
     case .installedComponents: "square.stack.3d.up"
     case .diagnostics: "stethoscope"
     case .backups: "archivebox"
+    case .credentials: "key"
+    case .usage: "chart.bar"
     case .components: "doc.text.magnifyingglass"
+    }
+  }
+
+  var isScopeIndependent: Bool { self == .backups || self == .credentials || self == .usage }
+
+  var refreshTitle: String {
+    switch self {
+    case .credentials: "Reload Accounts"
+    case .usage: "Reload Cached Usage"
+    default: "Refresh Configuration"
     }
   }
 

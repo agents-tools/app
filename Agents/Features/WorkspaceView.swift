@@ -4,6 +4,16 @@ import AgentsUpdates
 import AppKit
 import SwiftUI
 
+extension AppModel {
+  func refreshPage() {
+    switch page {
+    case .credentials: readCredentials()
+    case .usage: readUsage()
+    default: refresh(userInitiated: true)
+    }
+  }
+}
+
 struct WorkspaceView: View {
   @Bindable var model: AppModel
   private enum Panel: String, Identifiable {
@@ -33,6 +43,10 @@ struct WorkspaceView: View {
         }
         Section("Configuration") {
           ForEach(WorkspacePage.allCases.filter(\.showsClientFilter)) { page in pageRow(page) }
+        }
+        Section("Accounts") {
+          pageRow(.credentials)
+          pageRow(.usage)
         }
         Section("Distribution & Maintenance") {
           ForEach(
@@ -75,12 +89,12 @@ struct WorkspaceView: View {
           }
           if model.page != .backups {
             ToolbarItem {
-              if model.requestedRefreshID != nil {
-                ProgressView().controlSize(.small).accessibilityLabel("Refreshing configuration")
+              if pageBusy {
+                ProgressView().controlSize(.small).accessibilityLabel(model.page.refreshTitle)
               } else {
-                Button("Refresh", systemImage: "arrow.clockwise") { model.refresh(userInitiated: true) }
+                Button(model.page.refreshTitle, systemImage: "arrow.clockwise") { model.refreshPage() }
                   .disabled(model.isTerminating || model.isApplying)
-                  .help("Read configuration again")
+                  .help(model.page.refreshTitle)
               }
             }
           }
@@ -172,16 +186,28 @@ struct WorkspaceView: View {
     .sheet(item: $model.promptSession) { _ in PromptPreviewView(model: model) }
   }
 
+  private var pageBusy: Bool {
+    switch model.page {
+    case .credentials: model.credentials.busy
+    case .usage: model.usage.busy
+    default: model.requestedRefreshID != nil
+    }
+  }
+
   @ViewBuilder private var workspaceWithSubtitle: some View {
     if model.page == .skills, case .loaded = model.loadState {
       workspace
     } else {
-      workspace.navigationSubtitle(model.page == .backups ? "" : model.scope.title)
+      workspace.navigationSubtitle(model.page.isScopeIndependent ? "" : model.scope.title)
     }
   }
 
   @ViewBuilder private var workspace: some View {
     switch (model.page, model.loadState) {
+    case (.credentials, _):
+      CredentialsView(model: model)
+    case (.usage, _):
+      UsageView(model: model)
     case (.backups, _):
       ClientBackupsView(model: model)
     case (.diagnostics, _):

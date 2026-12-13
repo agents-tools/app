@@ -6,6 +6,17 @@ import Testing
 @testable import AgentsApp
 
 struct ManifestDraftTests {
+  @Test func existingHostPluginDeclarationsRoundTripThroughGroupDrafts() {
+    for selector in [
+      HostPluginSelector.marketplace(pluginId: "example@curated", marketplace: "curated"),
+      .bundle(source: "local", path: "plugin"),
+    ] {
+      let declaration = ComponentDeclaration.hostPlugin(
+        .init(name: "example", selector: selector, agents: [.claudeCode], enabled: false, claudeScope: .local))
+      #expect(ComponentDraft(declaration).value == declaration)
+    }
+  }
+
   @Test func allComponentDraftsUseCoreValidationAndLeaveTheAuthorDocumentUntouched() throws {
     let fixture = try TestFixture()
     defer { try? fixture.remove() }
@@ -25,7 +36,7 @@ struct ManifestDraftTests {
         environment: fixture.environment))
     let document = try #require(try store.loadManifest())
     let before = try fixture.entries()
-    for kind in DeclaredComponentKind.allCases {
+    for kind in ComponentDraft.editableKinds {
       var draft = ManifestDraft(scope: scope, document: document)
       draft.component.kind = kind
       draft.component.name = "example"

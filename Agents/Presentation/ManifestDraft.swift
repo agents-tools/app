@@ -152,6 +152,8 @@ struct ManifestDraft: Identifiable {
 }
 
 struct ComponentDraft: Equatable {
+  static let editableKinds = DeclaredComponentKind.allCases.filter { $0 != .hostPlugin }
+  var hostPlugin = HostPluginDeclaration(name: "", selector: .marketplace(pluginId: ""), agents: [])
   var kind: DeclaredComponentKind = .mcpServer
   var name = ""
   var source = ""
@@ -183,6 +185,8 @@ struct ComponentDraft: Equatable {
 
   var value: ComponentDeclaration {
     switch kind {
+    case .hostPlugin:
+      return .hostPlugin(hostPlugin)
     case .skills:
       var value = skills
       value.agents = agents

@@ -5,6 +5,9 @@ extension ComponentDraft {
     self.init()
     kind = value.kind
     switch value {
+    case .hostPlugin(let plugin):
+      hostPlugin = plugin
+      name = plugin.name
     case .skills(let source, let declaration):
       self.source = source
       skills = declaration

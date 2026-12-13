@@ -9,13 +9,23 @@ struct ComponentDraftEditor: View {
   private var allowsAntigravity: Bool { value.kind.supportsAntigravity(in: scope) }
 
   var body: some View {
+    if value.kind == .hostPlugin {
+      LabeledContent("Host Plugin", value: value.name)
+      Text("Edit this declaration in YAML.").foregroundStyle(.secondary)
+    } else {
+      editor
+    }
+  }
+
+  @ViewBuilder private var editor: some View {
     Picker("Component", selection: Binding(get: { value.kind }, set: selectKind)) {
-      ForEach(DeclaredComponentKind.allCases, id: \.self) {
+      ForEach(ComponentDraft.editableKinds, id: \.self) {
         Text(DeclarationLabels.kind($0.rawValue)).tag($0)
       }
     }
     if value.kind != .skills && value.kind != .instructions { TextField("Name", text: $value.name) }
     switch value.kind {
+    case .hostPlugin: EmptyView()
     case .skills:
       TextField("Source alias", text: $value.source)
       SkillDraftEditor(value: $value.skills)
@@ -82,7 +92,7 @@ struct ComponentDraftEditor: View {
         isOn: Binding(
           get: { value.pluginSelection != nil }, set: { value.pluginSelection = $0 ? [] : nil }))
       if value.pluginSelection != nil {
-        ForEach(DeclaredComponentKind.allCases, id: \.self) { kind in
+        ForEach(ComponentDraft.editableKinds, id: \.self) { kind in
           Toggle(
             DeclarationLabels.kind(kind.rawValue),
             isOn: Binding(

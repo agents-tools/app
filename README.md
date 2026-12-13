@@ -60,6 +60,11 @@ provides a SHA-256 checksum for the ZIP.
   observed versions, PATH coverage, and configuration locations.
 - Back up and restore local sessions and configuration for Codex, Claude Code,
   and Gemini CLI, with optional project configuration.
+- Open **Accounts → Credentials** to save and switch desktop logins or manage
+  separate CLI profiles. Switching the Mac login also affects the default CLI.
+  Claude Desktop session switching is unverified.
+- Open **Accounts → Usage** to see saved quotas and token counts offline.
+  Choose **Refresh** on a CLI profile to request current observations.
 - Use optional on-device assistance on macOS 26 or later to explain selected
   skills and configuration changes, translate skill descriptions, or summarize
   updates when the system model is available.
@@ -68,7 +73,7 @@ provides a SHA-256 checksum for the ZIP.
 
 Open `Agents.xcodeproj` in Xcode 27 and select the `AgentsApp` scheme. The
 project uses Swift 6, includes app and unit-test targets, and pins
-[Agents Core](https://github.com/agents-tools/core) to a full commit. That
+[Agents Core](https://github.com/agents-tools/agents-core) to a full commit. That
 revision must be available for package resolution. Local Debug builds use ad
 hoc signing.
 
