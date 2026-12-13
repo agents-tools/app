@@ -109,6 +109,10 @@ private final class AccountFixture: Sendable {
   }
 }
 
+private struct SensitiveFixtureError: LocalizedError {
+  let errorDescription: String? = "fixture-secret-token-9d6747"
+}
+
 @Suite("Accounts", .timeLimit(.minutes(1)))
 @MainActor
 struct AccountsTests {
@@ -236,6 +240,31 @@ struct AccountsTests {
     #expect(model.usage.result?.desktop == nil)
     #expect(model.usage.result?.cli?.first?.localUsage?.totalTokens == 250)
     #expect(spy.calls.suffix(3) == ["refresh codex work", "cached cli", "local"])
+  }
+
+  @Test func unexpectedClientErrorsDoNotExposeTheirPayload() async throws {
+    let fixture = try TestFixture()
+    defer { try? fixture.remove() }
+    let spy = AccountFixture()
+    var credentials = spy.credentials
+    credentials.perform = { _ in throw SensitiveFixtureError() }
+    var usage = spy.usage
+    usage.refresh = { _, _ in throw SensitiveFixtureError() }
+    let model = spy.model(home: fixture.home, credentials: credentials, usage: usage)
+    model.readCredentials()
+    model.readUsage()
+    try await idle(model)
+    let row = try #require(model.usage.result?.cli?.first)
+    model.confirmCredential(.init(action: .use(.codex, spy.desktopID, "work")))
+    try await idle(model)
+    model.readUsage(refreshing: row)
+    try await idle(model)
+    let issue = try #require(model.credentials.issue)
+    let usageMessage = try #require(model.usage.result?.message)
+    #expect(issue == .unavailable)
+    for text in [issue.title, issue.message, usageMessage, String(describing: model.diagnostics)] {
+      #expect(!text.contains("fixture-secret-token-9d6747"))
+    }
   }
 
   @Test func executableDetectionRejectsGUIAndRequiresAnExecutableFile() throws {
