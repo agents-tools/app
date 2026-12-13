@@ -17,7 +17,9 @@ struct AgentsApp: App {
     _model = State(
       initialValue: AppModel(
         home: input.home, preferences: preferences,
-        processEnvironment: input.environment))
+        processEnvironment: input.environment,
+        credentialClient: input.isFixture ? nil : .live(environment: input.environment),
+        usageClient: input.isFixture ? nil : .live(environment: input.environment)))
   }
 
   var body: some Scene {
@@ -54,7 +56,7 @@ struct AgentsApp: App {
           .disabled(model.isTerminating || model.isApplying)
       }
       CommandGroup(after: .toolbar) {
-        Button("Refresh Configuration") { model.refresh(userInitiated: true) }
+        Button(model.page.refreshTitle) { model.refreshPage() }
           .keyboardShortcut("r", modifiers: .command)
           .disabled(model.isTerminating || model.isApplying)
         Toggle(
@@ -113,6 +115,10 @@ struct LaunchInput {
   static var current: Self {
     let environment = ProcessInfo.processInfo.environment
     #if DEBUG
+      if environment["XCTestConfigurationFilePath"] != nil || environment["XCTestBundlePath"] != nil {
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        return Self(home: home, projects: [], isFixture: true, environment: ["HOME": home.path])
+      }
       let arguments = ProcessInfo.processInfo.arguments
       if let index = arguments.firstIndex(of: "--agents-fixture-root"),
         arguments.indices.contains(index + 1), arguments[index + 1].hasPrefix("/")

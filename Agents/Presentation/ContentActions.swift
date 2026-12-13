@@ -60,6 +60,8 @@ struct PromptSession: Identifiable {
 }
 
 enum ContentOutput: Sendable {
+  case credentials(CredentialInventory, CredentialIssue?)
+  case usage(UsageResult)
   case userSkillReferences([SkillWorkspaceItem])
   case clientInspection(UUID, AgentClientInspection)
   case clientInspectionFailed(UUID, String)

@@ -7,7 +7,16 @@ GitHub Releases distributes a universal ZIP for Apple silicon and Intel Macs run
 - Restrict the GitHub Actions `production` environment to deployments from `master`.
 - Set environment variables `APPLE_TEAM_ID` and `DEVELOPER_ID_SIGNING_IDENTITY` to the team and complete Developer ID Application identity.
 - Set environment secrets `DEVELOPER_ID_P12_BASE64` and `DEVELOPER_ID_P12_PASSWORD` for that certificate and its private key. Set `ASC_API_KEY_P8_BASE64`, `ASC_API_KEY_ID`, and `ASC_API_ISSUER_ID` for a Team App Store Connect API key allowed to notarize the app. The application uses hardened runtime and requires no provisioning profile for this distribution.
-- The [GitHub-hosted Xcode 27 image](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md) supplies the compiler and macOS SDK. Use its selected Xcode version to resolve [Agents Core](https://github.com/agents-tools/core) when updating the dependency. Commit the Xcode workspace's `Package.resolved` alongside the project pin. The pinned Core commit must be available in the public repository before the app check or release build.
+- The [GitHub-hosted Xcode 27 image](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md) supplies the compiler and macOS SDK. Use its selected Xcode version to resolve [Agents Core](https://github.com/agents-tools/agents-core) when updating the dependency. Commit the Xcode workspace's `Package.resolved` alongside the project pin. The pinned Core commit must be available in the public repository before the app check or release build.
+
+## Verify account interoperability before release
+
+Use an authorized disposable macOS account and disposable provider logins. Verify the universal Developer ID application signed through `Scripts/package-release.sh` against the Homebrew or source-built `agents` CLI. Record the app build, signing identity, CLI revision and provider for each result. Keep credential values out of the evidence.
+
+1. Save a desktop login with `agents credentials app save`. Switch to it in **Accounts → Credentials** and roll back. Repeat with the app saving and the CLI switching and rolling back.
+2. Verify active login metadata and default CLI behavior after each change. Exercise optional desktop reload and verify that independent CLI sessions block switching. Check Claude Desktop separately before claiming session support.
+3. Check for Keychain access refusals, ACL differences and any Touch ID or other interaction prompts in both directions. Repeat after replacing the signed app. Require prompt-free access for the authorized test items and safe refusal where access requires interaction.
+4. Confirm that removing a login leaves a same-named CLI profile intact and vice versa. Check that usage observations remain separate. Remove disposable test data through its owning tools.
 
 ## Publish
 

@@ -12,13 +12,39 @@ For a text prompt with removable characters, choose **Review Character Removal**
 
 Core owns declaration parsing, defaults, managed state, source/resource provenance, deployment diagnostics and recovery. The main inspection returns one immutable generation containing the document, full typed declaration, managed components, sources, groups, resources, deployments, subscriptions and actual read locations. Browsing does not initialize configuration. Missing manifests, invalid manifests, orphan state, recovery pending and unavailable roots remain distinct. Supplemental own-instruction and cross-project mapping reads have separate admission and do not claim an atomic cross-project snapshot.
 
-The app stores registered project directories, last selected scope, inspector visibility and the assistance preference in its own UserDefaults domain. Adding a directory does not create configuration; removing one does not delete configuration. The app does not use a credential store. Browsing does not start configured executables; an explicit managed MCP connection test can start its owned command or connect to its endpoint. A moved, missing, unreadable or non-directory project root stays registered and is presented as unavailable, rather than as an existing empty scope. Restoring the directory and refreshing rereads it.
+The app stores registered project directories, last selected scope, inspector visibility and the assistance preference in its own UserDefaults domain. Adding a directory does not create configuration. Removing one does not delete configuration. AgentsCredentials owns provider logins and profile storage. Credential values stay out of app preferences, account views and diagnostics. Browsing does not start configured executables. An explicit managed MCP connection test can start its owned command or connect to its endpoint. A moved, missing, unreadable or non-directory project root stays registered and is presented as unavailable. Restoring the directory and refreshing rereads it.
 
 Native FSEvents monitor Core-owned read dependencies from the inspection and supplemental operations. Mapping and managed MCP provide typed entry and subtree interests. Entry interests match the same path or an ancestor, covering admission, absent-path creation and atomic replacement; subtree interests also match descendants. Independent subtree interests remain recursive when an entry names the same path. Other flat producers, including source/resource reads, are explicitly lifted to subtrees. Existing ancestors determine stream registration. The stream requests IgnoreSelf for contemporary events and retains historical events from the captured read boundary; owned writes explicitly refresh after their outer terminal. Events only invalidate reads and previews and queue a fresh read. They never apply configuration or update a subscription. Streams are released when the scope is left or quit begins. A failed initial read still monitors Core-owned state locations, so correcting an invalid declaration can recover automatically. A stream failure reports a diagnostic and leaves manual Refresh available.
 
 Refresh retains a selected NodeID only if it still exists in the new immutable document; it never maps a stale node by array index. External changes retain an open draft and its original nodes, mark it stale and clear transient preview bindings. Explicit re-review retains those nodes only if Core’s document digest is identical; a changed declaration requires a fresh draft. Changes during apply wait for the owned Core terminal before refreshing. Manual refresh and application activation remain available. Source subscription baselines are recorded state, not an automatic subscription update.
 
 Paths use compact scope-relative presentation where possible. Full paths remain available through help, accessibility and explicit copy actions. The inspector omits synthetic defaulted fields using Core’s source-map evidence, while retaining authored empty collections and explicit native null values. Technical declaration coordinates and document digests are contextual copy actions.
+
+## Accounts
+
+**Credentials** and **Usage** belong to the Mac user. Both remain available with a missing or invalid project manifest. Their toolbar buttons reread account metadata or cached usage. The app registers account operations on its serial worker and waits for running transactions through verification, cleanup and requested relaunch before quitting. Core handles desktop application calls on the main actor. Debug fixture launches disable live accounts.
+
+### Credentials
+
+**Desktop App Accounts** lists saved logins using metadata only. **Save Current** stores a named copy in Keychain. Core keeps its index and recovery references under `~/.agents/credentials/app` in the macOS account’s home directory. Neither project selection nor CLI directory overrides redirect that store. **Switch** changes the provider’s active Mac login, including the default bare CLI. Claude Code uses that login. Claude Desktop session switching remains unverified. Close independent CLI sessions and quit the desktop app or explicitly allow it to reload.
+
+Use the provider’s recovery menu to **Roll Back** to the previous login or **Restore** the original login. An interrupted switch requires rollback for the marked provider. A conflict preserves the other writer’s login. A verified rollback restores the prior login. If relaunch fails after a switch, reopen the desktop app manually. If cleanup fails, the index was updated and a retired Keychain item remains. For uncertain persistence, choose **Check Status** before another desktop change. **Remove** deletes the saved copy and leaves the active login and CLI profiles intact.
+
+**CLI Accounts** shows profile availability, active sessions and cooldowns. Core stores these profiles under `$HOME/.agents/credentials/cli` by default and respects an absolute `AGENTS_CREDENTIALS_DIR` for CLI storage. Cooldown skips a profile during automatic selection. Removing a CLI profile deletes its directory, including local sessions, and leaves saved desktop logins intact.
+
+The app looks for an executable named `agents` on its PATH and in the standard Homebrew bin directories. The Terminal environment can differ. Use the installed CLI in Terminal for interactive login, execution and shim updates. For example, to create and run a Codex profile named `work`, then synchronize shims, run
+
+```sh
+agents credentials cli login codex work
+agents credentials cli exec codex work -- codex
+agents credentials cli shim sync
+```
+
+### Usage
+
+AgentsUsage reads each domain’s saved observations with `cachedReport`. A registration ID associates observations with the account that produced them, even when both domains have a profile with the same name. Browsing reads no session logs, launches no providers, makes no network requests and writes no files. The view shows available local counts, estimated costs, quota freshness and reset times, and active cooldowns.
+
+**Refresh** on a CLI profile reads local session metrics for Codex and Claude Code. For Codex and Antigravity it also runs the provider command, which can contact the service and save a quota observation. Local session scans are shown for that request. Reloading the page returns to saved observations.
 
 ## Clients on this Mac
 

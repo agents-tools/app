@@ -9,6 +9,9 @@ import Observation
 final class AppModel {
   enum TerminationDecision { case now, later, cancel }
   enum OperationPurpose {
+    case credentialsRead(inspecting: Bool)
+    case credentialChange(CredentialAction)
+    case usageRead, usageRefresh
     case clients(UUID)
     case clientBackup
     case clientRestoreRead(UUID)
@@ -52,6 +55,8 @@ final class AppModel {
   }
 
   let preferences: AppPreferences
+  let credentials: CredentialsModel
+  let usage: UsageModel
   let clientSettings = ClientSettingsModel()
   let sourceAccessSettings = SourceAccessSettingsModel()
   let home: URL
@@ -156,7 +161,7 @@ final class AppModel {
     operations.values.contains {
       switch $0.purpose {
       case .apply, .creation, .watchApply, .watchSeen,
-        .clientRestoreWrite, .packageActionTest, .packageActionWrite:
+        .clientRestoreWrite, .packageActionTest, .packageActionWrite, .credentialChange, .usageRefresh:
         return true
       default: return false
       }
@@ -171,6 +176,7 @@ final class AppModel {
   init(
     home: URL, preferences: AppPreferences, executor: CoreExecutor = CoreExecutor(),
     processEnvironment: [String: String] = ProcessInfo.processInfo.environment,
+    credentialClient: CredentialClient? = nil, usageClient: UsageClient? = nil,
     assistance: AssistanceService = .onDevice,
     connectionTest:
       @escaping @Sendable (MCPConnectionSnapshot, RuntimeEnvironment, [String: Data]) async ->
@@ -180,6 +186,8 @@ final class AppModel {
       }
   ) {
     self.home = home
+    self.credentials = CredentialsModel(client: credentialClient)
+    self.usage = UsageModel(client: usageClient)
     self.preferences = preferences
     self.executor = executor
     self.assistance = assistance
@@ -265,6 +273,8 @@ final class AppModel {
 
   func refreshOnActivation() {
     guard operations.isEmpty else { return }
+    if page == .credentials { readCredentials() }
+    if page == .usage { readUsage() }
     switch loadState {
     case .idle, .failed:
       refresh()
@@ -615,6 +625,12 @@ final class AppModel {
     _ operation: ActiveOperation, result: CoreCompletion, currentSelection: Bool
   ) {
     switch operation.purpose {
+    case .credentialsRead(let inspecting):
+      credentials.finish(result, action: nil, inspecting: inspecting)
+    case .credentialChange(let action):
+      credentials.finish(result, action: action, inspecting: false)
+    case .usageRead, .usageRefresh:
+      usage.finish(result)
     case .assistance(let id) where assistanceSession?.id == id:
       if !currentSelection || !preferences.assistanceEnabled {
         assistanceSession?.stage = .outdated
